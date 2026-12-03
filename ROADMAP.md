@@ -4,24 +4,27 @@ This roadmap tracks SUTRA's phased development from initial foundation to a full
 
 ---
 
-## Milestone 1: Foundation (Current)
+## Milestone 1: Foundation (Completed)
 - [x] Establish repository structure and project documentation (`ARCHITECTURE.md`, `ROADMAP.md`, `CHANGELOG.md`, `AGENTS.md`, `README.md`)
 - [x] Configure Tauri 2 + Rust + React + TypeScript + Vite + npm
 - [x] Establish reusable CSS design tokens and minimal responsive shell
 - [x] Implement `get_app_info` Tauri command to verify Rust-to-React IPC
 - [x] Display SUTRA branding and clean welcome screen with verified runtime info
 
-## Milestone 2: Editor Engine
-- [ ] Introduce `packages/editor-core` with CodeMirror 6
-- [ ] Multi-buffer tab model, dirty state tracking, and basic text editing commands
-- [ ] Syntax highlighting, line numbers, selection/cursor telemetry, and keyboard shortcuts
-- [ ] Local persistence foundation (evaluate and integrate SQLite schema for app state)
+## Milestone 2: Editor Engine (Completed)
+- [x] Integrate modular CodeMirror 6 editing engine (`src/components/editor/`, `src/features/editor/`)
+- [x] Multi-document tab model, dirty-state tracking, per-tab state preservation, and unsaved-change protection
+- [x] Lazy-loaded language registry across 24+ prioritized languages and special filenames
+- [x] Controlled Rust filesystem boundary (`open_file`, `read_file`, `save_file`, `save_file_as`) with native dialogs
+- [x] SUTRA Light and SUTRA Dark themes, Lucide interface icons, and SUTRA file icon registry
+- [x] Editor toolbar, live status bar, empty state, and cross-platform keyboard shortcuts
 
-## Milestone 3: Workspace and File Explorer
-- [ ] Implement `src-tauri/src/filesystem/` and `src-tauri/src/workspace/`
-- [ ] Open folder/workspace dialogs with cross-platform path handling
-- [ ] Virtualized file tree explorer and file watching
+## Milestone 3: Workspace and File Explorer (Next)
+- [ ] Implement `src-tauri/src/workspace/` and directory listing/watching in `src-tauri/src/filesystem/`
+- [ ] Open folder/workspace dialogs with cross-platform path handling and connect opened files to `useEditorWorkspace` (`openDocument` / `openFromPath`)
+- [ ] Virtualized file tree explorer leveraging `resolveFolderIcon` and `resolveFileIcon` in `fileIconRegistry.tsx`
 - [ ] Fast workspace file search and content search
+- [ ] Local persistence foundation (evaluate and integrate SQLite schema for recent files, workspace state, and settings)
 
 ## Milestone 4: Terminal and Git Integration
 - [ ] Cross-platform PTY management in `src-tauri/src/terminal/`

@@ -1,0 +1,68 @@
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces — deep neutral charcoal, avoiding pure black */
+  --sutra-bg-canvas: #101318;
+  --sutra-bg-surface: #151920;
+  --sutra-bg-elevated: #1c212b;
+  --sutra-bg-hover: rgba(230, 233, 240, 0.06);
+  --sutra-bg-active-tab: #151920;
+  --sutra-bg-inactive-tab: #11151b;
+
+  /* Borders & separators */
+  --sutra-border-subtle: #232934;
+  --sutra-border-strong: #343d4d;
+
+  /* Ink & text */
+  --sutra-text-primary: #e5e9f0;
+  --sutra-text-secondary: #9aa3b2;
+  --sutra-text-muted: #667082;
+
+  /* Accents & semantic states */
+  --sutra-accent: #818cf8;
+  --sutra-accent-soft: rgba(129, 140, 248, 0.14);
+  --sutra-accent-text: #0f1218;
+  --sutra-status-ok: #4cc38a;
+  --sutra-status-ok-soft: rgba(76, 195, 138, 0.14);
+  --sutra-status-warn: #e09f5a;
+  --sutra-status-warn-soft: rgba(224, 159, 90, 0.14);
+  --sutra-status-error: #f2747d;
+  --sutra-status-error-soft: rgba(242, 116, 125, 0.14);
+
+  /* Elevation */
+  --sutra-shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --sutra-shadow-modal: 0 22px 52px rgba(0, 0, 0, 0.56);
+  --sutra-backdrop: rgba(8, 10, 14, 0.62);
+
+  /* CodeMirror Editor Chrome */
+  --sutra-editor-bg: #151920;
+  --sutra-editor-gutter-bg: #151920;
+  --sutra-editor-gutter-text: #525b6c;
+  --sutra-editor-gutter-active: #b7c0d0;
+  --sutra-editor-active-line: rgba(129, 140, 248, 0.065);
+  --sutra-editor-cursor: #e09f5a;
+  --sutra-editor-selection: rgba(129, 140, 248, 0.24);
+  --sutra-editor-selection-match: rgba(129, 140, 248, 0.15);
+  --sutra-editor-bracket-bg: rgba(224, 159, 90, 0.16);
+  --sutra-editor-bracket-border: rgba(224, 159, 90, 0.55);
+  --sutra-editor-fold-bg: #1e2430;
+  --sutra-editor-panel-bg: #181d26;
+
+  /* Syntax Palette — SUTRA Dark */
+  --sutra-syntax-keyword: #a5b4fc;
+  --sutra-syntax-control: #c4b5fd;
+  --sutra-syntax-operator: #94a3b8;
+  --sutra-syntax-string: #6ee7b7;
+  --sutra-syntax-number: #fbbf24;
+  --sutra-syntax-constant: #f59e0b;
+  --sutra-syntax-function: #7dd3fc;
+  --sutra-syntax-type: #5eead4;
+  --sutra-syntax-variable: #e2e8f0;
+  --sutra-syntax-property: #93c5fd;
+  --sutra-syntax-comment: #677185;
+  --sutra-syntax-tag: #fda4af;
+  --sutra-syntax-attribute: #fdba74;
+  --sutra-syntax-punctuation: #8b95a7;
+  --sutra-syntax-invalid: #fb7185;
+}

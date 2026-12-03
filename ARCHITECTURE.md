@@ -2,21 +2,21 @@
 
 **SUTRA (सूत्र)** — *The Developer Environment* — is a cross-platform desktop developer environment built on Tauri 2, Rust, React, TypeScript, and Vite.
 
-This document describes the foundational system architecture established in Milestone 1 and the planned subsystem boundaries for upcoming milestones.
+This document describes the foundational system architecture (Milestone 1) and the core editing engine architecture (Milestone 2), along with planned subsystem boundaries for upcoming milestones.
 
 ---
 
 ## 1. System Architecture Overview
 
-SUTRA separates **native operating-system capabilities** from **UI presentation and interaction**:
+SUTRA separates **native operating-system capabilities** from **UI presentation and editing interaction**:
 
 ```text
 +-------------------------------------------------------------------+
 |                         Frontend (WebView)                        |
-|  React + TypeScript + Vite + CSS Design Tokens                    |
-|  - Layouts, components, and feature views (src/features/*)        |
-|  - Hooks & state coordination (src/hooks/*)                       |
-|  - Typed IPC service boundary (src/services/*)                    |
+|  React + TypeScript + Vite + CodeMirror 6 + CSS Design Tokens     |
+|  - Workbench shell & UI chrome (src/layouts/, src/components/)    |
+|  - Editor engine & registries (src/features/editor/)              |
+|  - Typed IPC & settings services (src/services/)                  |
 +---------------------------------+---------------------------------+
                                   |
                       Tauri 2 IPC (Commands / Events)
@@ -25,10 +25,11 @@ SUTRA separates **native operating-system capabilities** from **UI presentation 
 +---------------------------------v---------------------------------+
 |                        Core Native Backend                        |
 |  Rust + Tauri 2 (src-tauri/src/)                                  |
-|  - Command handlers (commands/)                                   |
-|  - Planned core subsystems:                                       |
-|    filesystem/, workspace/, terminal/, language/, debugging/,     |
-|    extensions/                                                    |
+|  - Command handlers (commands/app.rs, commands/files.rs)          |
+|  - Filesystem boundary (filesystem/file_io.rs)                    |
+|  - Native dialogs via tauri-plugin-dialog                         |
+|  - Planned subsystems: workspace/, terminal/, language/,          |
+|    debugging/, extensions/                                        |
 +---------------------------------+---------------------------------+
                                   |
              Controlled Extension API (Planned: Milestone 7)
@@ -44,92 +45,84 @@ SUTRA separates **native operating-system capabilities** from **UI presentation 
 
 ## 2. Technology Stack
 
-| Layer | Technology | Status in Milestone 1 |
+| Layer | Technology | Status in Milestone 2 |
 | --- | --- | --- |
-| Desktop Runtime | Tauri 2 | Implemented |
+| Desktop Runtime | Tauri 2 (`tauri-plugin-dialog`) | Implemented |
 | Native Backend | Rust | Implemented |
 | Frontend UI | React + TypeScript | Implemented |
-| Build & Dev Tooling | Vite + npm | Implemented |
-| Editor Engine | CodeMirror 6 | Planned (Milestone 2; not installed) |
+| Editor Engine | CodeMirror 6 (`@codemirror/*`) | Implemented |
+| Iconography | Lucide (`lucide-react`) + SUTRA File Icon Registry | Implemented |
+| Build & Dev Tooling | Vite + npm + Vitest | Implemented |
 | Local Persistence | SQLite | Planned (future milestone; not installed) |
 
 ---
 
-## 3. Frontend / Backend Separation
+## 3. CodeMirror 6 Integration & Editor Architecture
 
-1. **React Frontend (`src/`)**
-   - Owns rendering, layout composition, user interaction, and theme tokens (`src/themes/tokens.css`).
-   - Must **never** perform direct filesystem, shell, or OS operations.
-   - Communicates with Rust strictly through typed service modules in `src/services/` wrapping `@tauri-apps/api/core`.
+### Component & Lifecycle Architecture
+- **`src/components/editor/Editor.tsx`** mounts a **single** CodeMirror 6 `EditorView` instance while at least one document is open and destroys it only when all tabs are closed.
+- Dynamic configuration (`theme`, `language`, `readOnly`, `tabSize`, `indentUnit`, `wordWrap`) is applied through CodeMirror `Compartment` instances rather than recreating `EditorView`.
+- Per-document `EditorState` and scroll offsets are cached in memory by `document.id` so switching tabs preserves cursor positions, multi-cursor selections, folded ranges, scroll positions, and independent undo/redo history. Closed tabs are purged immediately from the cache.
+- **`src/features/editor/extensions/createBaseExtensions.ts`** configures core editing extensions: line numbers, active line/gutter highlighting, fold gutter, bracket matching, auto-closing brackets, indentation on input, Tab/Shift+Tab indentation, history (undo/redo), multi-cursor/rectangular selection, selection match highlighting, and the built-in Search & Replace panel.
 
-2. **Rust Backend (`src-tauri/src/`)**
-   - Owns native capabilities: filesystem I/O, process spawning, PTY management, language server processes, debug adapter sessions, and OS metadata.
-   - Exposes narrow, explicitly typed Tauri commands in `src-tauri/src/commands/`.
-   - Registered in `src-tauri/src/lib.rs` and governed by Tauri 2 capability files in `src-tauri/capabilities/`.
-
----
-
-## 4. Planned Core Subsystems
-
-As milestones progress, functionality will be organized into cohesive modules without circular dependencies:
-
-- **Frontend (`src/`)**
-  - `app/` — Root application shell and bootstrapping.
-  - `layouts/` — Window-level layout regions.
-  - `components/` — Reusable UI primitives.
-  - `features/` — Domain slices (`editor`, `explorer`, `terminal`, `search`, `git`, `debugger`, `extensions`, `settings`) introduced as their milestones arrive.
-  - `services/` — Typed Tauri IPC clients.
-  - `hooks/` — React hooks connecting UI state to services.
-  - `themes/` — CSS design tokens and theme stylesheets.
-  - `types/` — Shared frontend TypeScript contracts.
-
-- **Backend (`src-tauri/src/`)**
-  - `commands/` — Thin Tauri command entrypoints delegating to domain modules (active in Milestone 1 with `get_app_info`).
-  - `filesystem/` — Cross-platform file reading, writing, and watching (planned).
-  - `workspace/` — Project roots, recent workspaces, and workspace configuration (planned).
-  - `terminal/` — Cross-platform PTY sessions and process lifecycle (planned).
-  - `language/` — LSP client lifecycle and JSON-RPC transport (planned).
-  - `debugging/` — DAP client lifecycle and debug session coordination (planned).
-  - `extensions/` — Extension host discovery, manifest validation, and permission gating (planned).
-
-- **Workspace Packages (`packages/`, planned)**
-  - `shared-types/` — Canonical IPC and domain schemas shared across frontend and extensions.
-  - `editor-core/` — CodeMirror 6 integration wrapper (Milestone 2).
-  - `plugin-api/` — Versioned extension SDK contract (Milestone 7).
+### UI Components (`src/components/editor/`)
+- `Editor.tsx` — CodeMirror 6 host and imperative action bridge (`openFind`, `openReplace`, `undo`, `redo`, `toggleComment`).
+- `EditorTabs.tsx` & `EditorContextMenu.tsx` — Scrollable tab bar with file icons, non-color active indicator, unsaved-change indicator, duplicate-filename parent directory disambiguation, middle-click close, and context actions (`Close`, `Close Others`, `Close Saved`, `Close All`).
+- `EditorToolbar.tsx` — Minimal action bar (`New`, `Open`, `Save`, `Save As`, `Undo`, `Redo`, `Find`, `Replace`, `Word Wrap`, `Read-Only`, `Theme`).
+- `EditorStatusBar.tsx` — Live cursor telemetry (`Ln`, `Col`, multi-cursor count), dirty/saved/read-only state, clickable indentation preset toggle, encoding (`UTF-8`), line ending toggle (`LF` / `CRLF`), language selector, and Milestone 1 backend runtime verification pill.
+- `EditorEmptyState.tsx` — Restrained empty-state surface with `New File`, `Open File`, shortcut hints, and verified backend runtime metadata.
+- `UnsavedChangesDialog.tsx` — Accessible confirmation modal preventing accidental loss of dirty buffers on close.
 
 ---
 
-## 5. Planned Communication Boundaries
+## 4. Document Lifecycle & State Management
 
-1. **Request/Response IPC (`tauri::command`)**
-   - Used for discrete actions (e.g., `get_app_info`, opening a file, querying workspace state).
-   - Payloads use explicit Serde-serialized structs (`camelCase` on the wire) matched by TypeScript interfaces.
+Document state is managed in **`src/features/editor/state/editorReducer.ts`** and coordinated with async file operations in **`src/features/editor/hooks/useEditorWorkspace.ts`**:
 
-2. **Streaming Events (`tauri::Emitter` / `@tauri-apps/api/event`)**
-   - Planned for continuous streams such as terminal PTY output, file-watcher deltas, LSP diagnostics, and DAP events.
-
-3. **Capabilities & Least Privilege (`src-tauri/capabilities/`)**
-   - Every window receives only the Tauri permissions it requires (`core:default` in Milestone 1).
+- **Single Source of Truth:** `EditorState.documents` stores canonical document metadata (`id`, `name`, `path`, `language`, `content`, `savedContent`, `isDirty`, `isUntitled`, `isReadOnly`, `encoding`, `lineEnding`, `cursorPosition`, `selectionCount`, `scrollTop`, `scrollLeft`).
+- **Path Deduplication:** Opening a file path normalizes slashes and casing (`normalizePathKey`) so already-open files activate their existing tab instead of opening duplicates.
+- **Dirty Tracking:** `isDirty` is derived from `content !== savedContent`, clearing automatically if edits are undone back to `savedContent` or upon successful save.
+- **Milestone 3 Readiness:** `useEditorWorkspace` exposes `openDocument` and `openFromPath` so Milestone 3's file explorer can pass paths or file payloads directly into the editor without refactoring editor internals.
 
 ---
 
-## 6. Hybrid Core and Extension Approach
+## 5. Language Registry
 
-SUTRA follows a strict **hybrid core + extension** model:
+**`src/features/editor/languages/languageRegistry.ts`** decouples language support from `Editor.tsx`:
 
-- **Core responsibilities:** Text editing, workspace/file navigation, integrated terminal, Git essentials, LSP/DAP protocol plumbing, and settings belong in the core so SUTRA works cohesively out of the box.
-- **Extension responsibilities:** Domain-specific workflows, custom tool panels, language packs, and external integrations live as optional extensions.
-- **Dependency rule:** Core modules must never depend on optional extensions. Extensions interact exclusively through versioned APIs and capability permissions.
-
-See [hybrid-core-and-extensions.md](docs/architecture/hybrid-core-and-extensions.md) for additional boundary details.
+- **Lazy Loading:** Language extensions (`@codemirror/lang-*` and `@codemirror/legacy-modes`) are dynamically imported on demand and cached per language ID so unused grammars stay out of the initial JavaScript bundle.
+- **Detection Order:** Special filenames (`Dockerfile`, `Cargo.toml`, `tsconfig.json`, `.bashrc`, etc.) -> lowercase file extension -> `plaintext` fallback.
+- **Extensibility:** `registerLanguage()` allows future modules or Milestone 7 extensions to register grammars without touching the core editor component.
+- **Scope Note:** Syntax highlighting and basic comment/indentation rules do not imply LSP intelligence; diagnostics, semantic completions, and go-to-definition belong to Milestone 5.
 
 ---
 
-## 7. Cross-Platform Considerations
+## 6. Theme & Icon Architecture
 
-SUTRA targets **Windows**, **Linux**, and **macOS**:
+### Two Complete Themes (`src/themes/`)
+- **`tokens.css`** defines shared typography (`JetBrains Mono`, `IBM Plex Mono`, `Cascadia Code`, system monospace fallback), spacing, radii, and layout metrics.
+- **`light.css` (`[data-theme="light"]`)** and **`dark.css` (`[data-theme="dark"]`)** define deliberate color palettes for both UI chrome and syntax tokens (not naive inversions).
+- **`src/features/editor/themes/codemirrorTheme.ts`** binds CodeMirror's theme and `HighlightStyle` directly to CSS custom properties so toggling themes in **`src/services/settings/themeService.ts`** (persisted in `localStorage`) updates React and CodeMirror simultaneously without recreating `EditorView` or losing document state.
 
-- Use `std::path::PathBuf` / `Path` and platform-independent APIs in Rust rather than hardcoded path separators or OS-specific assumptions.
-- Detect host OS and architecture via Rust standard library (`std::env::consts`) or `cfg!(target_os = ...)` abstractions.
-- Isolate OS-specific shell/PTY defaults (PowerShell/cmd on Windows, `$SHELL` on POSIX) inside dedicated backend adapters when terminal support is implemented.
-- **Current verification status:** Milestone 1 has been built and verified on Windows (`x86_64-pc-windows-msvc`). Linux and macOS builds are designed for in architecture and configuration, and remain to be verified natively on those platforms.
+### Three-Layer Iconography
+1. **Interface Icons:** `lucide-react` (ISC License) with uniform `1.75` stroke weight across toolbar, status bar, and dialogs.
+2. **File & Folder Icons:** Inspected *Unfancy File Icons* (VS Code extension combining Lucide, Octicons, and Codicons); rather than coupling to a VS Code extension or mixing icon families, SUTRA owns a dedicated Lucide-based registry in **`src/features/editor/icons/fileIconRegistry.tsx`** supporting extensions, special filenames, language IDs, folder types, and fallbacks.
+3. **Brand Identity:** Preserves the Milestone 1 SUTRA thread mark (`SutraThreadMark`).
+
+---
+
+## 7. File Operations & Security Boundary
+
+- **Frontend Service (`src/services/files/fileService.ts`):** Typed IPC wrappers (`openFileDialog`, `readFileFromPath`, `saveFileToPath`, `saveFileAsDialog`). Browser filesystem APIs are never used.
+- **Rust Commands (`src-tauri/src/commands/files.rs`) & Domain Module (`src-tauri/src/filesystem/file_io.rs`):**
+  - `open_file` / `save_file_as`: Invoke native OS dialogs via `tauri-plugin-dialog` inside Rust, then perform validated UTF-8 file I/O.
+  - `read_file` / `save_file`: Validate non-empty paths, reject missing/directory/binary/non-UTF-8 files cleanly, preserve `LF`/`CRLF` line endings, and write safely via sibling temp-file write + rename.
+- **Capabilities (`src-tauri/capabilities/default.json`):** Grants only `core:default` and `dialog:default`—avoiding unrestricted frontend `fs` plugin permissions.
+
+---
+
+## 8. Hybrid Core, Planned Subsystems & Cross-Platform Status
+
+- **Hybrid Core Rule:** Core editor, workspace, terminal, LSP, and DAP subsystems remain independent of optional extensions (see [hybrid-core-and-extensions.md](docs/architecture/hybrid-core-and-extensions.md)).
+- **Planned Core Subsystems:** `workspace/` (Milestone 3), `terminal/` (Milestone 4), `language/` (Milestone 5), `debugging/` (Milestone 6), `extensions/` (Milestone 7).
+- **Cross-Platform Verification:** Built and verified natively on **Windows (`x86_64-pc-windows-msvc`)** in Milestones 1 and 2. Linux and macOS targets are supported in Rust/Tauri/CodeMirror architecture and remain to be verified natively on those platforms.

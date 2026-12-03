@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 
 interface ShellLayoutProps {
+  header: ReactNode;
   children: ReactNode;
-  footerText?: string;
+  footer: ReactNode;
 }
 
-export function ShellLayout({ children, footerText }: ShellLayoutProps) {
+export function ShellLayout({ header, children, footer }: ShellLayoutProps) {
   return (
-    <div className="sutra-shell">
-      <main className="sutra-shell-main">{children}</main>
-      {footerText ? (
-        <footer className="sutra-shell-footer">{footerText}</footer>
-      ) : null}
+    <div className="sutra-workbench">
+      {header}
+      <main className="sutra-workbench-body">{children}</main>
+      {footer}
     </div>
   );
 }

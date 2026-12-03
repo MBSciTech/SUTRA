@@ -6,6 +6,8 @@ This file defines mandatory engineering rules for AI coding agents working in th
 - Read `ARCHITECTURE.md` and `ROADMAP.md` before proposing or implementing changes.
 - Preserve the strict separation between the React frontend (`src/`) and the Rust native backend (`src-tauri/src/`).
 - Never place OS, filesystem, or process-spawning logic directly in React components or hooks; route all native operations through Tauri commands and typed service modules in `src/services/`.
+- Keep CodeMirror 6 implementation details encapsulated inside `src/features/editor/` and `src/components/editor/Editor.tsx`; use CodeMirror `Compartment`s instead of recreating `EditorView` on state or theme updates.
+- Keep language definitions (`src/features/editor/languages/`), theme tokens (`src/themes/`), and file icons (`src/features/editor/icons/`) decoupled from core UI components.
 - Respect the hybrid core/extension boundary: core modules must never depend on optional extensions.
 
 ## 2. Inspect Before Modifying
@@ -21,10 +23,11 @@ This file defines mandatory engineering rules for AI coding agents working in th
 
 ## 4. Dependencies and Scope
 - Do not introduce new npm packages or Rust crates without clear technical justification aligned with `ARCHITECTURE.md` and `ROADMAP.md`.
+- Keep CodeMirror language packages lazy-loaded so startup bundle size remains controlled.
 - Do not modify unrelated files when completing a focused task.
 - Maintain cross-platform compatibility (Windows, Linux, macOS); avoid hardcoded Windows-only paths or shell assumptions.
 
 ## 5. Verification and Honesty
-- Run relevant checks after changes (e.g., `npm run typecheck`, `npm run build`, `cargo check`, `cargo test` when present) and fix any issues introduced.
+- Run relevant checks after changes (`npm run typecheck`, `npm test`, `npm run build`, `cargo check`, `cargo test`, `cargo clippy -- -D warnings`) and fix any issues introduced.
 - Update `ARCHITECTURE.md`, `ROADMAP.md`, `CHANGELOG.md`, or `README.md` whenever architectural decisions, commands, or milestones change.
 - **Never claim a feature is implemented or a platform build is verified unless you ran the build/checks and observed them succeed.**
