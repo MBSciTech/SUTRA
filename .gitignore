@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Frontend build output
+dist/
+dist-ssr/
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+
+# Environment and local caches
+.env
+.env.local
+*.local
+.DS_Store
+Thumbs.db
+
+# Logs
+npm-debug.log*
+*.log
