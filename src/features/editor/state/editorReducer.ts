@@ -14,6 +14,7 @@ export const DEFAULT_EDITOR_OPTIONS: EditorOptions = {
   insertSpaces: true,
   wordWrap: false,
   fontSize: 13.5,
+  autoSave: true,
 };
 
 export const initialEditorState: EditorState = {
@@ -32,6 +33,7 @@ export type EditorAction =
       type: "OPEN_DOCUMENT";
       payload: OpenDocumentInput & { id?: string };
     }
+  | { type: "PROMOTE_PREVIEW_DOCUMENT"; payload: { id: string } }
   | { type: "ACTIVATE_DOCUMENT"; payload: { id: string } }
   | { type: "CLOSE_DOCUMENT"; payload: { id: string } }
   | { type: "CLOSE_OTHER_DOCUMENTS"; payload: { id: string } }
@@ -60,7 +62,30 @@ export type EditorAction =
   | { type: "SET_LINE_ENDING"; payload: { id: string; lineEnding: LineEnding } }
   | { type: "TOGGLE_READ_ONLY"; payload: { id: string } }
   | { type: "UPDATE_OPTIONS"; payload: Partial<EditorOptions> }
-  | { type: "CYCLE_ACTIVE_DOCUMENT"; payload: { direction: 1 | -1 } };
+  | { type: "CYCLE_ACTIVE_DOCUMENT"; payload: { direction: 1 | -1 } }
+  | { type: "MARK_EXTERNAL_MODIFIED"; payload: { path: string } }
+  | { type: "DISMISS_EXTERNAL_STATUS"; payload: { id: string } }
+  | {
+      type: "RELOAD_FROM_DISK";
+      payload: {
+        id: string;
+        content: string;
+        lineEnding: LineEnding;
+        encoding: string;
+      };
+    }
+  | { type: "MARK_EXTERNAL_DELETED"; payload: { path: string } }
+  | {
+      type: "RECONCILE_EXTERNAL_RENAME";
+      payload: { fromPath: string; toPath: string; newName: string };
+    }
+  | {
+      type: "RESTORE_SESSION_DOCUMENTS";
+      payload: {
+        documents: OpenDocumentInput[];
+        activeDocumentPath: string | null;
+      };
+    };
 
 function generateDocId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -71,6 +96,12 @@ function generateDocId(): string {
 
 export function normalizePathKey(path: string): string {
   return path.replace(/\\/g, "/").toLowerCase();
+}
+
+export function extractBasename(path: string): string {
+  const normalized = path.replace(/\\/g, "/");
+  const idx = normalized.lastIndexOf("/");
+  return idx >= 0 ? normalized.slice(idx + 1) : normalized;
 }
 
 export function getActiveDocument(state: EditorState): EditorDocument | null {
@@ -123,6 +154,53 @@ function nextActiveAfterClose(
   return remaining[targetIndex]?.id ?? remaining[0]?.id ?? null;
 }
 
+function resolveDocumentKind(pathOrName: string): "text" | "notebook" {
+  return pathOrName.trim().toLowerCase().endsWith(".ipynb")
+    ? "notebook"
+    : "text";
+}
+
+function buildOpenedDocument(
+  input: OpenDocumentInput & { id?: string },
+): EditorDocument {
+  const {
+    path,
+    name,
+    content,
+    language,
+    encoding = "UTF-8",
+    lineEnding = "LF",
+    isUntitled = path === null,
+    isPreview = false,
+    cursorPosition = { line: 1, column: 1 },
+    scrollTop = 0,
+    scrollLeft = 0,
+  } = input;
+
+  return {
+    id: input.id ?? generateDocId(),
+    name,
+    path,
+    documentKind: resolveDocumentKind(path ?? name),
+    language: language ?? detectLanguage(path ?? name).id,
+    content,
+    savedContent: content,
+    isDirty: false,
+    isUntitled,
+    isPreview: isUntitled ? false : isPreview,
+    isReadOnly: false,
+    externalStatus: "ok",
+    encoding,
+    lineEnding,
+    cursorPosition,
+    selectionCount: 1,
+    scrollTop,
+    scrollLeft,
+    externalRevision: 0,
+    editVersion: 0,
+  };
+}
+
 export function editorReducer(
   state: EditorState,
   action: EditorAction,
@@ -144,7 +222,9 @@ export function editorReducer(
         savedContent: "",
         isDirty: content.length > 0,
         isUntitled: true,
+        isPreview: false,
         isReadOnly: false,
+        externalStatus: "ok",
         encoding: "UTF-8",
         lineEnding: "LF",
         cursorPosition: { line: 1, column: 1 },
@@ -152,6 +232,7 @@ export function editorReducer(
         scrollTop: 0,
         scrollLeft: 0,
         externalRevision: 0,
+        editVersion: 0,
       };
 
       return {
@@ -163,15 +244,7 @@ export function editorReducer(
     }
 
     case "OPEN_DOCUMENT": {
-      const {
-        path,
-        name,
-        content,
-        language,
-        encoding = "UTF-8",
-        lineEnding = "LF",
-        isUntitled = path === null,
-      } = action.payload;
+      const { path, isPreview = false } = action.payload;
 
       if (path) {
         const key = normalizePathKey(path);
@@ -179,38 +252,53 @@ export function editorReducer(
           (doc) => doc.path !== null && normalizePathKey(doc.path) === key,
         );
         if (existing) {
+          // Promote if explicitly opened permanently (e.g. double-click), else just focus.
+          const shouldPromote = existing.isPreview && !isPreview;
+          const documents = shouldPromote
+            ? state.documents.map((doc) =>
+                doc.id === existing.id ? { ...doc, isPreview: false } : doc,
+              )
+            : state.documents;
           return {
             ...state,
+            documents,
             activeDocumentId: existing.id,
           };
         }
       }
 
-      const detectedLanguage = language ?? detectLanguage(path ?? name).id;
-      const newDoc: EditorDocument = {
-        id: action.payload.id ?? generateDocId(),
-        name,
-        path,
-        language: detectedLanguage,
-        content,
-        savedContent: content,
-        isDirty: false,
-        isUntitled,
-        isReadOnly: false,
-        encoding,
-        lineEnding,
-        cursorPosition: { line: 1, column: 1 },
-        selectionCount: 1,
-        scrollTop: 0,
-        scrollLeft: 0,
-        externalRevision: 0,
-      };
+      const newDoc = buildOpenedDocument(action.payload);
+
+      if (newDoc.isPreview) {
+        const previewIdx = state.documents.findIndex(
+          (doc) => doc.isPreview && !doc.isDirty,
+        );
+        if (previewIdx >= 0) {
+          const documents = [...state.documents];
+          documents[previewIdx] = newDoc;
+          return {
+            ...state,
+            documents,
+            activeDocumentId: newDoc.id,
+          };
+        }
+      }
 
       return {
         ...state,
         documents: [...state.documents, newDoc],
         activeDocumentId: newDoc.id,
       };
+    }
+
+    case "PROMOTE_PREVIEW_DOCUMENT": {
+      let changed = false;
+      const documents = state.documents.map((doc) => {
+        if (doc.id !== action.payload.id || !doc.isPreview) return doc;
+        changed = true;
+        return { ...doc, isPreview: false };
+      });
+      return changed ? { ...state, documents } : state;
     }
 
     case "ACTIVATE_DOCUMENT": {
@@ -286,6 +374,8 @@ export function editorReducer(
           ...doc,
           content: action.payload.content,
           isDirty: action.payload.content !== doc.savedContent,
+          isPreview: false,
+          editVersion: (doc.editVersion ?? 0) + 1,
         };
       });
 
@@ -304,10 +394,13 @@ export function editorReducer(
           ...doc,
           path,
           name,
+          documentKind: resolveDocumentKind(path ?? name),
           language: resolvedLanguage,
           savedContent,
           lineEnding,
           isUntitled: false,
+          isPreview: false,
+          externalStatus: "ok" as const,
           isDirty: doc.content !== savedContent,
         };
       });
@@ -404,6 +497,152 @@ export function editorReducer(
       const nextIdx = (currentIdx + action.payload.direction + len) % len;
       const target = state.documents[nextIdx];
       return target ? { ...state, activeDocumentId: target.id } : state;
+    }
+
+    case "MARK_EXTERNAL_MODIFIED": {
+      const targetKey = normalizePathKey(action.payload.path);
+      let changed = false;
+      const documents = state.documents.map((doc) => {
+        if (!doc.path || normalizePathKey(doc.path) !== targetKey) return doc;
+        if (doc.externalStatus === "modified") return doc;
+        changed = true;
+        return { ...doc, externalStatus: "modified" as const };
+      });
+      return changed ? { ...state, documents } : state;
+    }
+
+    case "DISMISS_EXTERNAL_STATUS": {
+      const documents = state.documents.map((doc) =>
+        doc.id === action.payload.id
+          ? { ...doc, externalStatus: "ok" as const }
+          : doc,
+      );
+      return { ...state, documents };
+    }
+
+    case "RELOAD_FROM_DISK": {
+      const { id, content, lineEnding, encoding } = action.payload;
+      const documents = state.documents.map((doc) => {
+        if (doc.id !== id) return doc;
+        return {
+          ...doc,
+          content,
+          savedContent: content,
+          isDirty: false,
+          externalStatus: "ok" as const,
+          lineEnding,
+          encoding,
+          externalRevision: doc.externalRevision + 1,
+          editVersion: (doc.editVersion ?? 0) + 1,
+        };
+      });
+      return { ...state, documents };
+    }
+
+    case "MARK_EXTERNAL_DELETED": {
+      const targetKey = normalizePathKey(action.payload.path);
+      let changed = false;
+      const documents = state.documents.map((doc) => {
+        if (!doc.path) return doc;
+        const docKey = normalizePathKey(doc.path);
+        const matchesFileOrFolder =
+          docKey === targetKey || docKey.startsWith(`${targetKey}/`);
+        if (!matchesFileOrFolder) return doc;
+        if (doc.externalStatus === "deleted") return doc;
+        changed = true;
+        return {
+          ...doc,
+          externalStatus: "deleted" as const,
+          isPreview: false,
+        };
+      });
+      return changed ? { ...state, documents } : state;
+    }
+
+    case "RECONCILE_EXTERNAL_RENAME": {
+      const { fromPath, toPath, newName } = action.payload;
+      const fromKey = normalizePathKey(fromPath);
+      const toKey = normalizePathKey(toPath);
+
+      let changed = false;
+      const seenKeys = new Set<string>();
+      const updatedDocs: EditorDocument[] = [];
+
+      for (const doc of state.documents) {
+        if (!doc.path) {
+          updatedDocs.push(doc);
+          continue;
+        }
+        const docKey = normalizePathKey(doc.path);
+        if (docKey === fromKey) {
+          if (seenKeys.has(toKey)) {
+            changed = true;
+            continue;
+          }
+          seenKeys.add(toKey);
+          changed = true;
+          updatedDocs.push({
+            ...doc,
+            path: toPath,
+            name: newName,
+            language: detectLanguage(toPath).id,
+            externalStatus: "ok",
+          });
+        } else if (docKey.startsWith(`${fromKey}/`)) {
+          // Handle parent folder rename for open nested files.
+          const suffix = doc.path.slice(fromPath.length);
+          const nextPath = `${toPath}${suffix}`;
+          const nextKey = normalizePathKey(nextPath);
+          if (seenKeys.has(nextKey)) {
+            changed = true;
+            continue;
+          }
+          seenKeys.add(nextKey);
+          changed = true;
+          updatedDocs.push({
+            ...doc,
+            path: nextPath,
+            name: extractBasename(nextPath),
+            externalStatus: "ok",
+          });
+        } else {
+          seenKeys.add(docKey);
+          updatedDocs.push(doc);
+        }
+      }
+
+      return changed ? { ...state, documents: updatedDocs } : state;
+    }
+
+    case "RESTORE_SESSION_DOCUMENTS": {
+      const restored: EditorDocument[] = [];
+      const seen = new Set<string>();
+
+      for (const item of action.payload.documents) {
+        if (item.path) {
+          const key = normalizePathKey(item.path);
+          if (seen.has(key)) continue;
+          seen.add(key);
+        }
+        restored.push(buildOpenedDocument(item));
+      }
+
+      let activeId: string | null = restored[0]?.id ?? null;
+      if (action.payload.activeDocumentPath) {
+        const activeKey = normalizePathKey(action.payload.activeDocumentPath);
+        const match = restored.find(
+          (doc) => doc.path && normalizePathKey(doc.path) === activeKey,
+        );
+        if (match) {
+          activeId = match.id;
+        }
+      }
+
+      return {
+        ...state,
+        documents: restored,
+        activeDocumentId: activeId,
+      };
     }
 
     default:

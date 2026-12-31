@@ -1,6 +1,6 @@
-use crate::filesystem::file_io::{
-    read_text_file, write_text_file, FileReadResult, FileSaveResult,
-};
+use crate::filesystem::file_io::{read_text_file, write_text_file, FileReadResult, FileSaveResult};
+use crate::workspace::watcher::WorkspaceWatcherState;
+use std::path::Path;
 use tauri_plugin_dialog::DialogExt;
 
 /// Opens a native file picker dialog and reads the selected UTF-8 text file.
@@ -32,17 +32,22 @@ pub fn read_file(path: String) -> Result<FileReadResult, String> {
 /// Saves document content to an existing file path.
 #[tauri::command]
 pub fn save_file(
+    watcher: tauri::State<'_, WorkspaceWatcherState>,
     path: String,
     content: String,
     line_ending: Option<String>,
 ) -> Result<FileSaveResult, String> {
-    write_text_file(&path, &content, line_ending.as_deref())
+    watcher.record_internal_write(Path::new(&path));
+    let result = write_text_file(&path, &content, line_ending.as_deref())?;
+    watcher.record_internal_write(Path::new(&result.path));
+    Ok(result)
 }
 
 /// Opens a native Save As dialog and writes document content to the chosen path.
 #[tauri::command]
 pub async fn save_file_as(
     app: tauri::AppHandle,
+    watcher: tauri::State<'_, WorkspaceWatcherState>,
     default_name: Option<String>,
     content: String,
     line_ending: Option<String>,
@@ -67,5 +72,7 @@ pub async fn save_file_as(
         .into_path()
         .map_err(|err| format!("Unsupported save path selection: {err}"))?;
 
-    write_text_file(&path.to_string_lossy(), &content, line_ending.as_deref()).map(Some)
+    let result = write_text_file(&path.to_string_lossy(), &content, line_ending.as_deref())?;
+    watcher.record_internal_write(Path::new(&result.path));
+    Ok(Some(result))
 }

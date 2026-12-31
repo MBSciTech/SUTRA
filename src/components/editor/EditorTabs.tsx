@@ -12,6 +12,7 @@ interface EditorTabsProps {
   documents: readonly EditorDocument[];
   activeDocumentId: string | null;
   onSelectTab: (id: string) => void;
+  onPromoteTab: (id: string) => void;
   onCloseTab: (id: string) => void;
   onCloseOthers: (id: string) => void;
   onCloseSaved: () => void;
@@ -23,6 +24,7 @@ export function EditorTabs({
   documents,
   activeDocumentId,
   onSelectTab,
+  onPromoteTab,
   onCloseTab,
   onCloseOthers,
   onCloseSaved,
@@ -60,9 +62,20 @@ export function EditorTabs({
               role="tab"
               aria-selected={isActive}
               tabIndex={0}
-              title={display.tooltip}
-              className={`sutra-tab ${isActive ? "is-active" : ""} ${doc.isDirty ? "is-dirty" : ""}`}
+              title={
+                doc.externalStatus === "deleted"
+                  ? `${display.tooltip} (Deleted on disk)`
+                  : doc.externalStatus === "modified"
+                    ? `${display.tooltip} (Modified on disk)`
+                    : display.tooltip
+              }
+              className={`sutra-tab ${isActive ? "is-active" : ""} ${doc.isDirty ? "is-dirty" : ""} ${doc.isPreview ? "is-preview" : ""} ${doc.externalStatus === "deleted" ? "is-deleted" : ""}`}
               onClick={() => onSelectTab(doc.id)}
+              onDoubleClick={() => {
+                if (doc.isPreview) {
+                  onPromoteTab(doc.id);
+                }
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -83,6 +96,9 @@ export function EditorTabs({
                 size={14}
               />
               <span className="sutra-tab-name">{display.title}</span>
+              {doc.externalStatus === "deleted" ? (
+                <span className="sutra-tab-status-tag">(deleted)</span>
+              ) : null}
               {display.disambiguation ? (
                 <span className="sutra-tab-dir">{display.disambiguation}</span>
               ) : null}
@@ -99,7 +115,8 @@ export function EditorTabs({
                 {doc.isDirty ? (
                   <span
                     className="sutra-tab-dirty-dot"
-                    aria-label="Unsaved changes"
+                    title="Unsaved changes"
+                    aria-hidden="true"
                   />
                 ) : null}
                 <X className="sutra-tab-close-x" size={13} strokeWidth={1.9} />

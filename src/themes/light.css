@@ -1,26 +1,28 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Surfaces */
-  --sutra-bg-canvas: #f4f4f1;
-  --sutra-bg-surface: #ffffff;
-  --sutra-bg-elevated: #ecece7;
-  --sutra-bg-hover: rgba(28, 32, 40, 0.05);
-  --sutra-bg-active-tab: #ffffff;
-  --sutra-bg-inactive-tab: #efefe9;
+  /* Surfaces — warm handmade paper & sandstone */
+  --sutra-bg-canvas: #f5f2eb;
+  --sutra-bg-surface: #fcfbf7;
+  --sutra-bg-elevated: #ece7dc;
+  --sutra-bg-hover: rgba(34, 30, 24, 0.055);
+  --sutra-bg-active-tab: #fcfbf7;
+  --sutra-bg-inactive-tab: #eeeae0;
+  --sutra-bg-subtle: #f1ede3;
 
   /* Borders & separators */
-  --sutra-border-subtle: #e2e3dc;
-  --sutra-border-strong: #c8cabf;
+  --sutra-border-subtle: #ded8ca;
+  --sutra-border-strong: #c4bba8;
 
   /* Ink & text */
-  --sutra-text-primary: #1a1e26;
-  --sutra-text-secondary: #4e5663;
-  --sutra-text-muted: #7b8390;
+  --sutra-text-primary: #1a1d24;
+  --sutra-text-secondary: #4c525e;
+  --sutra-text-muted: #787d87;
 
-  /* Accents & semantic states */
-  --sutra-accent: #4f46e5;
-  --sutra-accent-soft: rgba(79, 70, 229, 0.1);
+  /* Accents & semantic states — Neela Indigo & Navaratna jewel accents */
+  --sutra-brand-thread: #c47326;
+  --sutra-accent: #2b4c9b;
+  --sutra-accent-soft: rgba(43, 76, 155, 0.1);
   --sutra-accent-text: #ffffff;
   --sutra-status-ok: #15803d;
   --sutra-status-ok-soft: rgba(21, 128, 61, 0.11);
@@ -30,26 +32,26 @@
   --sutra-status-error-soft: rgba(190, 18, 60, 0.1);
 
   /* Elevation */
-  --sutra-shadow-menu: 0 8px 24px rgba(17, 20, 25, 0.1);
-  --sutra-shadow-modal: 0 20px 44px rgba(17, 20, 25, 0.16);
-  --sutra-backdrop: rgba(20, 23, 30, 0.28);
+  --sutra-shadow-menu: 0 10px 26px rgba(24, 20, 14, 0.11), 0 2px 6px rgba(24, 20, 14, 0.06);
+  --sutra-shadow-modal: 0 24px 52px rgba(24, 20, 14, 0.18);
+  --sutra-backdrop: rgba(22, 20, 16, 0.32);
 
   /* CodeMirror Editor Chrome */
-  --sutra-editor-bg: #ffffff;
-  --sutra-editor-gutter-bg: #ffffff;
-  --sutra-editor-gutter-text: #9aa1ad;
-  --sutra-editor-gutter-active: #3c4350;
-  --sutra-editor-active-line: rgba(79, 70, 229, 0.045);
-  --sutra-editor-cursor: #4f46e5;
-  --sutra-editor-selection: rgba(79, 70, 229, 0.18);
-  --sutra-editor-selection-match: rgba(79, 70, 229, 0.12);
-  --sutra-editor-bracket-bg: rgba(79, 70, 229, 0.14);
-  --sutra-editor-bracket-border: rgba(79, 70, 229, 0.45);
-  --sutra-editor-fold-bg: #f1f1ed;
-  --sutra-editor-panel-bg: #f7f7f4;
+  --sutra-editor-bg: #fcfbf7;
+  --sutra-editor-gutter-bg: #f8f6f0;
+  --sutra-editor-gutter-text: #969186;
+  --sutra-editor-gutter-active: #3c414d;
+  --sutra-editor-active-line: rgba(196, 115, 38, 0.055);
+  --sutra-editor-cursor: #c47326;
+  --sutra-editor-selection: rgba(43, 76, 155, 0.17);
+  --sutra-editor-selection-match: rgba(196, 115, 38, 0.13);
+  --sutra-editor-bracket-bg: rgba(196, 115, 38, 0.15);
+  --sutra-editor-bracket-border: rgba(196, 115, 38, 0.5);
+  --sutra-editor-fold-bg: #efebe0;
+  --sutra-editor-panel-bg: #f4f0e7;
 
   /* Syntax Palette — SUTRA Light */
-  --sutra-syntax-keyword: #5b46e0;
+  --sutra-syntax-keyword: #2b4c9b;
   --sutra-syntax-control: #6d28d9;
   --sutra-syntax-operator: #4b5563;
   --sutra-syntax-string: #15803d;
@@ -59,7 +61,7 @@
   --sutra-syntax-type: #0f766e;
   --sutra-syntax-variable: #1f2937;
   --sutra-syntax-property: #0369a1;
-  --sutra-syntax-comment: #7c8594;
+  --sutra-syntax-comment: #7b776e;
   --sutra-syntax-tag: #be123c;
   --sutra-syntax-attribute: #9a3412;
   --sutra-syntax-punctuation: #5b6370;

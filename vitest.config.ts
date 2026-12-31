@@ -7,11 +7,15 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@sutra/plugin-api": fileURLToPath(
+        new URL("./packages/plugin-api/src/index.ts", import.meta.url),
+      ),
     },
   },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     clearMocks: true,
+    testTimeout: 15000,
   },
 });

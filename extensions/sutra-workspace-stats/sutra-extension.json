@@ -1,0 +1,34 @@
+{
+  "id": "sutra.workspace-stats",
+  "name": "Workspace Summary",
+  "version": "0.1.0",
+  "description": "First-party reference extension that summarizes active workspace manifest and open document metrics strictly through @sutra/plugin-api.",
+  "publisher": "SUTRA",
+  "main": "src/index.ts",
+  "engines": {
+    "sutra": ">=0.1.0"
+  },
+  "activationEvents": ["onStartupFinished"],
+  "permissions": [
+    "workspace:read",
+    "editor:read",
+    "commands:register",
+    "panels:contribute",
+    "output:log",
+    "notifications:show"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "sutra.stats.summarize",
+        "title": "Inspect Workspace Summary"
+      }
+    ],
+    "panels": [
+      {
+        "id": "sutra.stats.panel",
+        "title": "Workspace Summary"
+      }
+    ]
+  }
+}

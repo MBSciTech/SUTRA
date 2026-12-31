@@ -17,7 +17,9 @@ This file defines mandatory engineering rules for AI coding agents working in th
 
 ## 3. Code Quality and Typing
 - **TypeScript:** Use explicit interfaces and strict types; avoid `any` unless strictly unavoidable and justified.
-- **Rust:** Keep `src-tauri/src/` modular by domain (`commands/`, `filesystem/`, `workspace/`, etc.). Keep command handlers thin and delegate domain logic cleanly.
+- **Rust:** Keep `src-tauri/src/` modular by domain (`commands/`, `filesystem/`, `workspace/`, `storage/`, `terminal/`, `git/`, `notebook/`, `notebook/remote/`, `language/`, etc.). Keep command handlers thin and delegate domain logic cleanly.
+- **Remote Compute Security:** Never persist remote tokens/passwords/API keys in SQLite or `localStorage` (use `credentials.rs` OS keyring store), never weaken HTTPS/WSS or sensitive-file confirmation guards, and always preserve local vs remote provider separation (`src/features/notebook/runtime/`).
+- **AI Agent Security & Architecture:** Keep all Gemini Interactions API networking, keyring storage (`src-tauri/src/ai/credentials.rs`), permissions, file patching, and PTY command execution strictly inside `src-tauri/src/ai/`. Never persist `GEMINI_API_KEY` in SQLite or frontend state, never weaken Balanced Autonomy, strict active-workspace confinement (no external root bypass, symlink/junction escapes, or silent overwrites), or sensitive-file exclusions (`.env`, keys, credentials), never allow terminal commands or general code-gen prompts to bypass approval rules, keep CodeMirror editor mutations encapsulated as undoable transactions via `EditorHandle`, never auto-trust Explorer pinned folders for agent access, and preserve the `AiModelProvider` boundary (`src-tauri/src/ai/provider.rs`).
 - Avoid giant components, monolithic Rust modules, circular dependencies, and duplicated logic.
 - Preserve existing comments and docstrings unrelated to your changes.
 

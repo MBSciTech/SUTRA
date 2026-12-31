@@ -157,4 +157,139 @@ describe("editorReducer", () => {
     expect(first.disambiguation).toBe("app");
     expect(second.disambiguation).toBe("services");
   });
+
+  it("manages preview tab replacement, double-click promotion, and dirty-edit promotion", () => {
+    let state = editorReducer(initialEditorState, {
+      type: "OPEN_DOCUMENT",
+      payload: {
+        id: "p1",
+        path: "/repo/a.ts",
+        name: "a.ts",
+        content: "a",
+        isPreview: true,
+      },
+    });
+    expect(state.documents).toHaveLength(1);
+    expect(state.documents[0]?.isPreview).toBe(true);
+
+    // Single-clicking another file replaces the clean preview tab.
+    state = editorReducer(state, {
+      type: "OPEN_DOCUMENT",
+      payload: {
+        id: "p2",
+        path: "/repo/b.ts",
+        name: "b.ts",
+        content: "b",
+        isPreview: true,
+      },
+    });
+    expect(state.documents).toHaveLength(1);
+    expect(state.documents[0]?.name).toBe("b.ts");
+    expect(state.documents[0]?.isPreview).toBe(true);
+
+    // Editing automatically promotes preview tab to permanent.
+    state = editorReducer(state, {
+      type: "UPDATE_CONTENT",
+      payload: { id: "p2", content: "b edited" },
+    });
+    expect(state.documents[0]?.isPreview).toBe(false);
+    expect(state.documents[0]?.isDirty).toBe(true);
+
+    // Opening another preview tab keeps permanent dirty tab and adds new preview tab.
+    state = editorReducer(state, {
+      type: "OPEN_DOCUMENT",
+      payload: {
+        id: "p3",
+        path: "/repo/c.ts",
+        name: "c.ts",
+        content: "c",
+        isPreview: true,
+      },
+    });
+    expect(state.documents).toHaveLength(2);
+    expect(state.documents[1]?.isPreview).toBe(true);
+
+    // Double-click / permanent open promotes existing preview tab instead of duplicating.
+    state = editorReducer(state, {
+      type: "OPEN_DOCUMENT",
+      payload: {
+        path: "/repo/c.ts",
+        name: "c.ts",
+        content: "c",
+        isPreview: false,
+      },
+    });
+    expect(state.documents).toHaveLength(2);
+    expect(state.documents[1]?.isPreview).toBe(false);
+  });
+
+  it("handles external modification, reload, deletion, rename reconciliation, and session restore", () => {
+    let state = editorReducer(initialEditorState, {
+      type: "RESTORE_SESSION_DOCUMENTS",
+      payload: {
+        activeDocumentPath: "/ws/src/main.rs",
+        documents: [
+          {
+            path: "/ws/README.md",
+            name: "README.md",
+            content: "# Hello",
+            isPreview: true,
+          },
+          {
+            path: "/ws/src/main.rs",
+            name: "main.rs",
+            content: "fn main() {}",
+            isPreview: false,
+            cursorPosition: { line: 1, column: 4 },
+          },
+        ],
+      },
+    });
+
+    expect(state.documents).toHaveLength(2);
+    expect(getActiveDocument(state)?.name).toBe("main.rs");
+    expect(getActiveDocument(state)?.cursorPosition).toEqual({
+      line: 1,
+      column: 4,
+    });
+
+    // External modification & reload
+    state = editorReducer(state, {
+      type: "MARK_EXTERNAL_MODIFIED",
+      payload: { path: "/ws/src/main.rs" },
+    });
+    expect(getActiveDocument(state)?.externalStatus).toBe("modified");
+
+    state = editorReducer(state, {
+      type: "RELOAD_FROM_DISK",
+      payload: {
+        id: getActiveDocument(state)!.id,
+        content: "fn main() { println!(\"new\"); }",
+        lineEnding: "LF",
+        encoding: "UTF-8",
+      },
+    });
+    expect(getActiveDocument(state)?.externalStatus).toBe("ok");
+    expect(getActiveDocument(state)?.externalRevision).toBe(1);
+
+    // External rename reconciles path without duplicating
+    state = editorReducer(state, {
+      type: "RECONCILE_EXTERNAL_RENAME",
+      payload: {
+        fromPath: "/ws/src/main.rs",
+        toPath: "/ws/src/lib.rs",
+        newName: "lib.rs",
+      },
+    });
+    expect(getActiveDocument(state)?.path).toBe("/ws/src/lib.rs");
+    expect(getActiveDocument(state)?.name).toBe("lib.rs");
+
+    // External deletion marks deleted while preserving content
+    state = editorReducer(state, {
+      type: "MARK_EXTERNAL_DELETED",
+      payload: { path: "/ws/src/lib.rs" },
+    });
+    expect(getActiveDocument(state)?.externalStatus).toBe("deleted");
+    expect(getActiveDocument(state)?.content).toContain("println!");
+  });
 });

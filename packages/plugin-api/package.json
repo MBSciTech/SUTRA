@@ -1,0 +1,9 @@
+{
+  "name": "@sutra/plugin-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Controlled extension API boundary for SUTRA optional extensions",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts"
+}

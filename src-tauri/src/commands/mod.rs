@@ -1,2 +1,11 @@
+pub mod ai;
 pub mod app;
+pub mod debugging;
+pub mod extensions;
 pub mod files;
+pub mod git;
+pub mod language;
+pub mod notebook;
+pub mod remote_compute;
+pub mod terminal;
+pub mod workspace;

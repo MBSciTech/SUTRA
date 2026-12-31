@@ -29,9 +29,15 @@
   --sutra-tabs-height: 36px;
   --sutra-statusbar-height: 28px;
 
-  /* Transitions */
-  --sutra-transition-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
+  /* Tactile motion curves */
+  --sutra-ease-craft: cubic-bezier(0.22, 1, 0.36, 1);
+  --sutra-ease-snap: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --sutra-transition-fast: 140ms var(--sutra-ease-craft);
+  --sutra-transition-med: 240ms var(--sutra-ease-craft);
+  --sutra-transition-slow: 380ms var(--sutra-ease-craft);
 
-  /* Brand identity (preserved across themes) */
-  --sutra-brand-thread: #e09f5a;
+  /* Brand identity — Sūtra Brass, Kumkum & Peacock heritage tones */
+  --sutra-brand-thread: #d98b3f;
+  --sutra-brand-kumkum: #c24b3a;
+  --sutra-brand-peacock: #1b8a7b;
 }

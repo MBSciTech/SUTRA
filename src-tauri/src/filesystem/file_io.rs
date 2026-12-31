@@ -77,8 +77,8 @@ pub fn read_text_file(raw_path: &str) -> Result<FileReadResult, String> {
         ));
     }
 
-    let bytes = fs::read(&path)
-        .map_err(|err| format!("Failed to read '{}': {err}", path.display()))?;
+    let bytes =
+        fs::read(&path).map_err(|err| format!("Failed to read '{}': {err}", path.display()))?;
 
     if bytes.contains(&0) {
         return Err(format!(
@@ -125,7 +125,10 @@ pub fn write_text_file(
     }
 
     let parent = path.parent().ok_or_else(|| {
-        format!("Invalid target path '{}': missing parent directory.", path.display())
+        format!(
+            "Invalid target path '{}': missing parent directory.",
+            path.display()
+        )
     })?;
 
     if !parent.as_os_str().is_empty() && !parent.exists() {
@@ -178,7 +181,7 @@ fn write_atomically(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 #[cfg(windows)]
-fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+pub fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
     let s = path.to_string_lossy();
     if let Some(stripped) = s.strip_prefix(r"\\?\UNC\") {
         PathBuf::from(format!(r"\\{stripped}"))
@@ -190,7 +193,7 @@ fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
 }
 
 #[cfg(not(windows))]
-fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+pub fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
     path
 }
 
@@ -215,8 +218,12 @@ mod tests {
         let file_path = dir.join("sample.rs");
         let path_str = file_path.to_string_lossy().into_owned();
 
-        let save_res = write_text_file(&path_str, "fn main() {\n    println!(\"hi\");\n}\n", Some("LF"))
-            .expect("write should succeed");
+        let save_res = write_text_file(
+            &path_str,
+            "fn main() {\n    println!(\"hi\");\n}\n",
+            Some("LF"),
+        )
+        .expect("write should succeed");
         assert_eq!(save_res.name, "sample.rs");
         assert_eq!(save_res.line_ending, "LF");
 

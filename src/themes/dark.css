@@ -2,55 +2,57 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Surfaces — deep neutral charcoal, avoiding pure black */
-  --sutra-bg-canvas: #101318;
-  --sutra-bg-surface: #151920;
-  --sutra-bg-elevated: #1c212b;
-  --sutra-bg-hover: rgba(230, 233, 240, 0.06);
-  --sutra-bg-active-tab: #151920;
-  --sutra-bg-inactive-tab: #11151b;
+  /* Surfaces — obsidian slate with subtle warm stone undertone */
+  --sutra-bg-canvas: #0e1117;
+  --sutra-bg-surface: #131821;
+  --sutra-bg-elevated: #1b212d;
+  --sutra-bg-hover: rgba(235, 232, 224, 0.06);
+  --sutra-bg-active-tab: #131821;
+  --sutra-bg-inactive-tab: #10141c;
+  --sutra-bg-subtle: #161b25;
 
   /* Borders & separators */
-  --sutra-border-subtle: #232934;
-  --sutra-border-strong: #343d4d;
+  --sutra-border-subtle: #242b38;
+  --sutra-border-strong: #374152;
 
   /* Ink & text */
-  --sutra-text-primary: #e5e9f0;
-  --sutra-text-secondary: #9aa3b2;
-  --sutra-text-muted: #667082;
+  --sutra-text-primary: #eae6dd;
+  --sutra-text-secondary: #9da4b3;
+  --sutra-text-muted: #697284;
 
-  /* Accents & semantic states */
-  --sutra-accent: #818cf8;
-  --sutra-accent-soft: rgba(129, 140, 248, 0.14);
-  --sutra-accent-text: #0f1218;
+  /* Accents & semantic states — Luminous Neela & Burnished Brass */
+  --sutra-brand-thread: #e29f54;
+  --sutra-accent: #7a9ef2;
+  --sutra-accent-soft: rgba(122, 158, 242, 0.14);
+  --sutra-accent-text: #0d1016;
   --sutra-status-ok: #4cc38a;
   --sutra-status-ok-soft: rgba(76, 195, 138, 0.14);
-  --sutra-status-warn: #e09f5a;
-  --sutra-status-warn-soft: rgba(224, 159, 90, 0.14);
+  --sutra-status-warn: #e29f54;
+  --sutra-status-warn-soft: rgba(226, 159, 84, 0.14);
   --sutra-status-error: #f2747d;
   --sutra-status-error-soft: rgba(242, 116, 125, 0.14);
 
   /* Elevation */
-  --sutra-shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.42);
-  --sutra-shadow-modal: 0 22px 52px rgba(0, 0, 0, 0.56);
-  --sutra-backdrop: rgba(8, 10, 14, 0.62);
+  --sutra-shadow-menu: 0 12px 32px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --sutra-shadow-modal: 0 26px 60px rgba(0, 0, 0, 0.62);
+  --sutra-backdrop: rgba(8, 10, 14, 0.66);
 
   /* CodeMirror Editor Chrome */
-  --sutra-editor-bg: #151920;
-  --sutra-editor-gutter-bg: #151920;
-  --sutra-editor-gutter-text: #525b6c;
-  --sutra-editor-gutter-active: #b7c0d0;
-  --sutra-editor-active-line: rgba(129, 140, 248, 0.065);
-  --sutra-editor-cursor: #e09f5a;
-  --sutra-editor-selection: rgba(129, 140, 248, 0.24);
-  --sutra-editor-selection-match: rgba(129, 140, 248, 0.15);
-  --sutra-editor-bracket-bg: rgba(224, 159, 90, 0.16);
-  --sutra-editor-bracket-border: rgba(224, 159, 90, 0.55);
-  --sutra-editor-fold-bg: #1e2430;
-  --sutra-editor-panel-bg: #181d26;
+  --sutra-editor-bg: #131821;
+  --sutra-editor-gutter-bg: #11151d;
+  --sutra-editor-gutter-text: #566073;
+  --sutra-editor-gutter-active: #c5bfb2;
+  --sutra-editor-active-line: rgba(226, 159, 84, 0.055);
+  --sutra-editor-cursor: #e29f54;
+  --sutra-editor-selection: rgba(122, 158, 242, 0.24);
+  --sutra-editor-selection-match: rgba(226, 159, 84, 0.15);
+  --sutra-editor-bracket-bg: rgba(226, 159, 84, 0.16);
+  --sutra-editor-bracket-border: rgba(226, 159, 84, 0.55);
+  --sutra-editor-fold-bg: #1d2432;
+  --sutra-editor-panel-bg: #171d28;
 
   /* Syntax Palette — SUTRA Dark */
-  --sutra-syntax-keyword: #a5b4fc;
+  --sutra-syntax-keyword: #8fb0ff;
   --sutra-syntax-control: #c4b5fd;
   --sutra-syntax-operator: #94a3b8;
   --sutra-syntax-string: #6ee7b7;
@@ -58,9 +60,9 @@
   --sutra-syntax-constant: #f59e0b;
   --sutra-syntax-function: #7dd3fc;
   --sutra-syntax-type: #5eead4;
-  --sutra-syntax-variable: #e2e8f0;
+  --sutra-syntax-variable: #e6e2d8;
   --sutra-syntax-property: #93c5fd;
-  --sutra-syntax-comment: #677185;
+  --sutra-syntax-comment: #6a7488;
   --sutra-syntax-tag: #fda4af;
   --sutra-syntax-attribute: #fdba74;
   --sutra-syntax-punctuation: #8b95a7;

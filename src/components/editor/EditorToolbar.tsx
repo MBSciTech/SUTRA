@@ -1,14 +1,17 @@
 import {
   FilePlus,
+  FolderInput,
   FolderOpen,
   Lock,
   Moon,
+  PanelLeft,
   Redo2,
   Replace,
   Save,
   SaveAll,
   Search,
   Sun,
+  Terminal as TerminalIcon,
   Undo2,
   Unlock,
   WrapText,
@@ -20,8 +23,13 @@ interface EditorToolbarProps {
   activeDocument: EditorDocument | null;
   options: EditorOptions;
   theme: SutraTheme;
+  sidebarVisible: boolean;
+  onToggleSidebar: () => void;
+  panelVisible?: boolean;
+  onTogglePanel?: () => void;
   onNewFile: () => void;
   onOpenFile: () => void;
+  onOpenFolder: () => void;
   onSave: () => void;
   onSaveAs: () => void;
   onUndo: () => void;
@@ -36,21 +44,29 @@ interface EditorToolbarProps {
 function SutraThreadMark() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="17"
+      height="17"
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
+      className="sutra-thread-svg"
     >
       <path
-        d="M4 17C8.5 17 8.5 7 13 7C16.5 7 16.5 14 20 14"
+        d="M12 2.5L21.5 12L12 21.5L2.5 12Z"
         stroke="currentColor"
-        strokeWidth="2.1"
+        strokeWidth="1.25"
+        strokeOpacity="0.4"
+      />
+      <path
+        className="sutra-thread-wave"
+        d="M4.5 16.5C8.5 16.5 8.5 7.5 12.5 7.5C16.2 7.5 16.2 14 19.5 14"
+        stroke="currentColor"
+        strokeWidth="2"
         strokeLinecap="round"
       />
-      <circle cx="4" cy="17" r="2" fill="currentColor" />
-      <circle cx="13" cy="7" r="2" fill="currentColor" />
-      <circle cx="20" cy="14" r="2" fill="currentColor" />
+      <circle cx="4.5" cy="16.5" r="1.85" fill="currentColor" />
+      <circle cx="12.5" cy="7.5" r="1.85" fill="currentColor" />
+      <circle cx="19.5" cy="14" r="1.85" fill="currentColor" />
     </svg>
   );
 }
@@ -59,8 +75,13 @@ export function EditorToolbar({
   activeDocument,
   options,
   theme,
+  sidebarVisible,
+  onToggleSidebar,
+  panelVisible = false,
+  onTogglePanel,
   onNewFile,
   onOpenFile,
+  onOpenFolder,
   onSave,
   onSaveAs,
   onUndo,
@@ -72,7 +93,11 @@ export function EditorToolbar({
   onToggleTheme,
 }: EditorToolbarProps) {
   const hasDoc = activeDocument !== null;
-  const canSave = hasDoc && (activeDocument.isDirty || activeDocument.isUntitled);
+  const canSave =
+    hasDoc &&
+    (activeDocument.isDirty ||
+      activeDocument.isUntitled ||
+      activeDocument.externalStatus === "deleted");
 
   return (
     <header className="sutra-toolbar" aria-label="Editor toolbar">
@@ -82,7 +107,36 @@ export function EditorToolbar({
             <SutraThreadMark />
           </span>
           <span className="sutra-toolbar-name">SUTRA</span>
+          <span className="sutra-toolbar-devanagari" aria-hidden="true">
+            सूत्र
+          </span>
         </div>
+
+        <span className="sutra-toolbar-sep" aria-hidden="true" />
+
+        <button
+          type="button"
+          className={`sutra-icon-btn ${sidebarVisible ? "is-active" : ""}`}
+          onClick={onToggleSidebar}
+          title="Toggle Sidebar (Ctrl+B)"
+          aria-label="Toggle Sidebar"
+          aria-pressed={sidebarVisible}
+        >
+          <PanelLeft size={15} strokeWidth={1.75} />
+        </button>
+
+        {onTogglePanel ? (
+          <button
+            type="button"
+            className={`sutra-icon-btn ${panelVisible ? "is-active" : ""}`}
+            onClick={onTogglePanel}
+            title="Toggle Terminal Panel (Ctrl+`)"
+            aria-label="Toggle Terminal Panel"
+            aria-pressed={panelVisible}
+          >
+            <TerminalIcon size={15} strokeWidth={1.75} />
+          </button>
+        ) : null}
 
         <span className="sutra-toolbar-sep" aria-hidden="true" />
 
@@ -106,6 +160,17 @@ export function EditorToolbar({
         >
           <FolderOpen size={15} strokeWidth={1.75} />
           <span className="sutra-btn-label">Open</span>
+        </button>
+
+        <button
+          type="button"
+          className="sutra-icon-btn"
+          onClick={onOpenFolder}
+          title="Open Folder"
+          aria-label="Open Folder"
+        >
+          <FolderInput size={15} strokeWidth={1.75} />
+          <span className="sutra-btn-label">Folder</span>
         </button>
 
         <button

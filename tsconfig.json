@@ -18,9 +18,10 @@
     "noUncheckedIndexedAccess": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@sutra/plugin-api": ["packages/plugin-api/src/index.ts"]
     }
   },
-  "include": ["src"],
+  "include": ["src", "packages/plugin-api/src", "extensions"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

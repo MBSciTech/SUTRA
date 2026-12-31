@@ -10,18 +10,26 @@ export interface EditorOptions {
   insertSpaces: boolean;
   wordWrap: boolean;
   fontSize: number;
+  autoSave: boolean;
 }
+
+export type ExternalDocumentStatus = "ok" | "modified" | "deleted";
+
+export type DocumentKind = "text" | "notebook";
 
 export interface EditorDocument {
   id: string;
   name: string;
   path: string | null;
+  documentKind?: DocumentKind;
   language: string;
   content: string;
   savedContent: string;
   isDirty: boolean;
   isUntitled: boolean;
+  isPreview: boolean;
   isReadOnly: boolean;
+  externalStatus: ExternalDocumentStatus;
   encoding: string;
   lineEnding: LineEnding;
   cursorPosition: CursorPosition;
@@ -29,6 +37,7 @@ export interface EditorDocument {
   scrollTop: number;
   scrollLeft: number;
   externalRevision: number;
+  editVersion?: number;
 }
 
 export interface OpenDocumentInput {
@@ -39,6 +48,10 @@ export interface OpenDocumentInput {
   encoding?: string;
   lineEnding?: LineEnding;
   isUntitled?: boolean;
+  isPreview?: boolean;
+  cursorPosition?: CursorPosition;
+  scrollTop?: number;
+  scrollLeft?: number;
 }
 
 export interface EditorState {

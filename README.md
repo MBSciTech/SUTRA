@@ -26,12 +26,13 @@ See [ROADMAP.md](ROADMAP.md) for the milestone breakdown and [ARCHITECTURE.md](A
 ## Technology Stack
 
 - **Desktop Runtime:** Tauri 2 (`tauri-plugin-dialog`)
-- **Native Backend:** Rust
+- **Native Backend:** Rust (`notify`, `trash`, `portable-pty`, native Git CLI runner)
 - **Frontend UI:** React + TypeScript
 - **Editor Engine:** CodeMirror 6 (modular core + lazy-loaded language packs)
+- **Integrated Terminal:** xterm.js (`@xterm/xterm`, `@xterm/addon-fit`, `@xterm/addon-web-links`)
+- **Local Persistence:** SQLite (`rusqlite`, bundled)
 - **Iconography:** Lucide (`lucide-react`) + SUTRA File Icon Registry
 - **Build & Test Tooling:** Vite + npm + Vitest
-- **Planned Future Additions:** SQLite (local database)
 
 ---
 
@@ -105,7 +106,7 @@ cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
 ## Supported Platforms
 
 SUTRA is architected for:
-- **Windows** (x64 MSVC) — verified in Milestones 1 and 2
+- **Windows** (x64 MSVC) — verified in Milestones 1, 2, 3, and 4
 - **Linux** — target platform (architecture-ready; not yet tested on Linux)
 - **macOS** — target platform (architecture-ready; not yet tested on macOS)
 
